@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>명리학 오늘의 일진 & 할 일 가이드</title>
+  <!-- Tailwind CSS 로드 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Serif KR & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'sans-serif'],
+            serif: ['"Noto Serif KR"', 'serif'],
+          },
+          colors: {
+            hanji: '#FAF7F2',
+            hanjiDark: '#F1EBE1',
+            ink: '#23201E',
+            inkMuted: '#635C55',
+            goldAccent: '#9E7B47',
+            sageAccent: '#3B6E52',
+            indigoAccent: '#2C4A6E',
+            cinnabar: '#B03A2E',
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-transparent text-ink font-sans antialiased p-2 sm:p-4">
+
+  <!-- 블로그 상단 탑재용 컴팩트 위젯 컨테이너 -->
+  <div class="max-w-4xl mx-auto bg-hanji border border-[#DFD6C7] rounded-2xl shadow-sm overflow-hidden">
+
+    <!-- 상단 헤더: 위젯 제목 및 오늘의 일진 자동 표시 -->
+    <header class="px-4 py-3.5 sm:px-6 sm:py-4 bg-gradient-to-r from-[#23201E] via-[#2F2A26] to-[#23201E] text-[#FAF7F2] border-b border-[#D6C8B0]">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <p class="text-[11px] tracking-widest text-[#D8C39E] font-medium uppercase">Myeongri Daily Iljin</p>
+          <h1 class="font-serif text-lg sm:text-xl font-bold tracking-tight text-white">
+            오늘의 일진(日辰) &amp; 할 일 가이드
+          </h1>
+        </div>
+
+        <!-- 오늘 날짜 및 60갑자 일진 배지 -->
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span id="today-date-label" class="px-2.5 py-1 rounded-lg bg-white/10 text-[#F3ECE1] font-medium"></span>
+          <span id="today-ganji-badge" class="px-2.5 py-1 rounded-lg bg-[#9E7B47] text-white font-serif font-bold"></span>
+          <span id="today-element-tag" class="px-2 py-1 rounded-lg bg-white/10 text-[#E5D3B3] font-medium"></span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 입력 영역: 양력/음력 선택 및 생년월일시 입력 폼 -->
+    <section class="p-4 sm:px-6 sm:py-4 bg-hanjiDark/70 border-b border-[#E4DDD0]">
+      <form id="birth-form" novalidate class="space-y-3">
+        <!-- 1행: [양력 | 음력] 을 선택하세요 + 윤달 체크박스 -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex p-0.5 bg-[#E6DEC9] rounded-xl border border-[#D4C9B8]" role="radiogroup" aria-label="양력 음력 선택">
+              <label class="cursor-pointer">
+                <input type="radio" name="cal-type" value="solar" checked class="sr-only peer" />
+                <span class="block px-3.5 py-1 text-xs font-semibold rounded-[10px] text-inkMuted peer-checked:bg-indigoAccent peer-checked:text-white transition-colors">
+                  양력
+                </span>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="cal-type" value="lunar" class="sr-only peer" />
+                <span class="block px-3.5 py-1 text-xs font-semibold rounded-[10px] text-inkMuted peer-checked:bg-indigoAccent peer-checked:text-white transition-colors">
+                  음력
+                </span>
+              </label>
+            </div>
+
+            <span class="text-xs sm:text-[13px] font-medium text-ink">을 선택하세요</span>
+
+            <!-- 음력 선택 시에만 표시되는 윤달 체크박스 -->
+            <label id="leap-month-wrap" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-[#D4C9B8] rounded-xl text-xs font-medium text-ink cursor-pointer select-none">
+              <input type="checkbox" id="is-leap-month" class="w-3.5 h-3.5 accent-indigoAccent rounded cursor-pointer" />
+              <span>윤달</span>
+            </label>
+          </div>
+
+          <span class="text-[11px] text-inkMuted">1900~2050년 양력·음력 자동 변환</span>
+        </div>
+
+        <!-- 2행: 출생연도 / 월 / 일 / 태어난 시 / 조회 버튼 -->
+        <div class="grid grid-cols-2 sm:grid-cols-12 gap-2.5 items-end">
+          <!-- 출생연도 (라벨에 양력 표기 없음) -->
+          <div class="col-span-1 sm:col-span-3">
+            <label for="birth-year" class="block text-[11px] font-semibold text-inkMuted mb-1">출생연도</label>
+            <input
+              type="number"
+              inputmode="numeric"
+              id="birth-year"
+              min="1900"
+              max="2050"
+              placeholder="예: 1965"
+              class="w-full px-3 py-2 text-sm bg-white border border-[#D4C9B8] rounded-xl focus:outline-none focus:ring-2 focus:ring-goldAccent/30 focus:border-goldAccent text-ink pointer-events-auto"
+            />
+          </div>
+
+          <!-- 월 (직접 숫자 입력) -->
+          <div class="col-span-1 sm:col-span-2">
+            <label for="birth-month" class="block text-[11px] font-semibold text-inkMuted mb-1">월</label>
+            <input
+              type="number"
+              inputmode="numeric"
+              id="birth-month"
+              min="1"
+              max="12"
+              placeholder="1~12"
+              class="w-full px-3 py-2 text-sm bg-white border border-[#D4C9B8] rounded-xl focus:outline-none focus:ring-2 focus:ring-goldAccent/30 focus:border-goldAccent text-ink pointer-events-auto"
+            />
+          </div>
+
+          <!-- 일 (직접 숫자 입력) -->
+          <div class="col-span-1 sm:col-span-2">
+            <label for="birth-day" class="block text-[11px] font-semibold text-inkMuted mb-1">일</label>
+            <input
+              type="number"
+              inputmode="numeric"
+              id="birth-day"
+              min="1"
+              max="31"
+              placeholder="1~31"
+              class="w-full px-3 py-2 text-sm bg-white border border-[#D4C9B8] rounded-xl focus:outline-none focus:ring-2 focus:ring-goldAccent/30 focus:border-goldAccent text-ink pointer-events-auto"
+            />
+          </div>
+
+          <!-- 태어난 시 (12시진 + 모름) -->
+          <div class="col-span-1 sm:col-span-3">
+            <label for="birth-hour" class="block text-[11px] font-semibold text-inkMuted mb-1">태어난 시</label>
+            <select
+              id="birth-hour"
+              class="w-full px-2.5 py-2 text-sm bg-white border border-[#D4C9B8] rounded-xl focus:outline-none focus:ring-2 focus:ring-goldAccent/30 focus:border-goldAccent text-ink pointer-events-auto"
+            >
+              <option value="-1">모름</option>
+              <option value="0">자시 (23:30~01:29)</option>
+              <option value="1">축시 (01:30~03:29)</option>
+              <option value="2">인시 (03:30~05:29)</option>
+              <option value="3">묘시 (05:30~07:29)</option>
+              <option value="4">진시 (07:30~09:29)</option>
+              <option value="5">사시 (09:30~11:29)</option>
+              <option value="6">오시 (11:30~13:29)</option>
+              <option value="7">미시 (13:30~15:29)</option>
+              <option value="8">신시 (15:30~17:29)</option>
+              <option value="9">유시 (17:30~19:29)</option>
+              <option value="10">술시 (19:30~21:29)</option>
+              <option value="11">해시 (21:30~23:29)</option>
+            </select>
+          </div>
+
+          <!-- 조회 버튼 -->
+          <div class="col-span-2 sm:col-span-2">
+            <button
+              type="submit"
+              class="w-full py-2 px-3 bg-indigoAccent hover:bg-[#213956] text-white font-semibold text-sm rounded-xl transition-colors shadow-xs cursor-pointer"
+            >
+              오늘의 일진 보기
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- 유효성 안내 메시지 박스 (alert 미사용) -->
+      <div id="form-notice" role="alert" class="hidden mt-2.5 px-3 py-2 rounded-lg bg-[#FBECEB] border border-[#E7C5C2] text-xs text-cinnabar font-medium"></div>
+    </section>
+
+    <!-- 초기 안내 문구 -->
+    <div id="empty-state" class="p-6 text-center text-inkMuted text-sm">
+      <p class="font-serif text-base text-ink mb-1">생년월일시를 입력하시면 오늘의 일진 풀이가 열립니다.</p>
+      <p class="text-xs">한 번 입력하시면 브라우저에 자동 저장되어 다음 방문 시에도 바로 확인하실 수 있습니다.</p>
+    </div>
+
+    <!-- 결과 출력 영역 -->
+    <main id="result-container" class="hidden p-4 sm:p-6 space-y-4">
+
+      <!-- 1. 나의 명식 요약 & 오늘의 한 줄 조언 -->
+      <div class="bg-white border border-[#E2D9C8] rounded-xl p-3.5 sm:p-4 shadow-2xs">
+        <!-- 음력 입력 시 변환된 양력 생년월일 배지 -->
+        <div id="lunar-converted-banner" class="hidden mb-2.5 text-xs text-indigoAccent bg-[#EEF3F8] border border-[#D4E0EC] px-2.5 py-1 rounded-lg inline-block font-medium"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-[#EFE9DE]">
+          <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+            <span class="px-2.5 py-1 rounded-lg bg-hanjiDark font-semibold text-ink">
+              나의 일주: <strong id="user-day-pillar" class="text-indigoAccent font-serif"></strong>
+            </span>
+            <span id="user-hour-pillar-wrap" class="hidden px-2.5 py-1 rounded-lg bg-hanjiDark font-medium text-inkMuted">
+              시주: <strong id="user-hour-pillar" class="text-ink font-serif"></strong>
+            </span>
+            <span class="px-2.5 py-1 rounded-lg bg-[#F6EFE2] border border-[#E3D2B4] text-[#7A5927] font-semibold">
+              오늘의 기운: <span id="relation-sipsung"></span>
+            </span>
+          </div>
+          <button
+            type="button"
+            id="reset-btn"
+            class="text-[11px] text-inkMuted hover:text-cinnabar underline cursor-pointer"
+          >
+            정보 초기화
+          </button>
+        </div>
+
+        <!-- 오늘의 한 줄 조언 -->
+        <div class="flex items-start gap-2.5">
+          <span class="shrink-0 mt-0.5 px-2 py-0.5 text-[11px] font-bold rounded bg-goldAccent text-white">
+            오늘의 한 줄 조언
+          </span>
+          <p id="daily-motto" class="font-serif text-sm sm:text-[15px] font-semibold text-ink leading-relaxed"></p>
+        </div>
+      </div>
+
+      <!-- 2. 6대 핵심 운세 카드 그리드 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <!-- 카드 1: 총운 -->
+        <article class="bg-white border border-[#E5DDD0] rounded-xl p-3.5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <h2 class="text-sm font-bold text-ink flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-indigoAccent"></span>총운
+              </h2>
+              <span id="harmony-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-hanjiDark text-inkMuted"></span>
+            </div>
+            <p id="fortune-general" class="text-xs sm:text-[13px] text-[#3B3632] leading-relaxed"></p>
+          </div>
+        </article>
+
+        <!-- 카드 2: 재물운 -->
+        <article class="bg-white border border-[#E5DDD0] rounded-xl p-3.5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <h2 class="text-sm font-bold text-ink flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-goldAccent"></span>재물운
+              </h2>
+              <span id="wealth-tag" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F9F2E4] text-[#8C662B]"></span>
+            </div>
+            <p id="fortune-wealth" class="text-xs sm:text-[13px] text-[#3B3632] leading-relaxed"></p>
+          </div>
+        </article>
+
+        <!-- 카드 3: 건강운 -->
+        <article class="bg-white border border-[#E5DDD0] rounded-xl p-3.5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <h2 class="text-sm font-bold text-ink flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-sageAccent"></span>건강운
+              </h2>
+              <span id="health-organ" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#EAF4EE] text-[#2B5E42]"></span>
+            </div>
+            <p id="fortune-health" class="text-xs sm:text-[13px] text-[#3B3632] leading-relaxed"></p>
+          </div>
+        </article>
+
+        <!-- 카드 4: 피해야 할 방향 (흉방 & 길방) -->
+        <article class="bg-white border border-[#E5DDD0] rounded-xl p-3.5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <h2 class="text-sm font-bold text-ink flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-cinnabar"></span>피해야 할 방향
+              </h2>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#FBECEB] text-cinnabar">흉방 · 길방</span>
+            </div>
+            <p id="fortune-direction" class="text-xs sm:text-[13px] text-[#3B3632] leading-relaxed"></p>
+          </div>
+        </article>
+
+        <!-- 카드 5: 대인·귀인운 -->
+        <article class="bg-white border border-[#E5DDD0] rounded-xl p-3.5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <h2 class="text-sm font-bold text-ink flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-[#5B507A]"></span>대인·귀인운
+              </h2>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F0EEF6] text-[#4B4168]">소통 · 만남</span>
+            </div>
+            <p id="fortune-people" class="text-xs sm:text-[13px] text-[#3B3632] leading-relaxed"></p>
+          </div>
+        </article>
+
+        <!-- 카드 6: 문서·행운 포인트 -->
+        <article class="bg-white border border-[#E5DDD0] rounded-xl p-3.5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <h2 class="text-sm font-bold text-ink flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-[#2E6F7E]"></span>문서·행운 포인트
+              </h2>
+              <span id="lucky-color-pill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#E8F3F5] text-[#225561]"></span>
+            </div>
+            <p id="fortune-document" class="text-xs sm:text-[13px] text-[#3B3632] leading-relaxed"></p>
+          </div>
+        </article>
+      </div>
+
+      <!-- 3. 오늘의 할 일 (To-Do) 참고 가이드 -->
+      <section class="bg-[#F6F1E7] border border-[#DFD2BC] rounded-xl p-3.5 sm:p-4">
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="font-serif text-sm sm:text-base font-bold text-ink">
+            오늘의 할 일 (To-Do) 참고 가이드
+          </h3>
+          <span class="text-[11px] text-inkMuted">일진 흐름 기반 행동 지침</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <!-- 오늘 적극적으로 하면 좋은 일 2가지 -->
+          <div class="bg-white/95 border border-[#E2D8C7] rounded-lg p-3">
+            <p class="text-xs font-bold text-indigoAccent mb-1.5">✔ 오늘 적극적으로 하면 좋은 일</p>
+            <ul id="todo-good-list" class="space-y-1.5 text-xs sm:text-[13px] text-[#2F2B28] leading-snug"></ul>
+          </div>
+
+          <!-- 오늘 미루거나 신중해야 할 일 1가지 -->
+          <div class="bg-white/95 border border-[#E8D5D3] rounded-lg p-3">
+            <p class="text-xs font-bold text-cinnabar mb-1.5">✖ 오늘 미루거나 신중해야 할 일</p>
+            <ul id="todo-caution-list" class="space-y-1.5 text-xs sm:text-[13px] text-[#2F2B28] leading-snug"></ul>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    /**
+     * 1900~2050년 표준 음력 데이터 테이블 (비트마스크)
+     * - 하위 4비트(0x0000f): 윤달 월(0이면 윤달 없음)
+     * - 비트 16(0x10000): 윤달이 30일이면 1, 29일이면 0
+     * - 비트 4~15: 1~12월 대소(30일=1, 29일=0)
+     */
+    const LUNAR_INFO = [
+      0x04bd8, 0x04ae0, 0x0a570, 0x054d5, 0x0d260, 0x0d950, 0x16554, 0x056a0, 0x09ad0, 0x055d2,
+      0x04ae0, 0x0a5b6, 0x0a4d0, 0x0d250, 0x1d255, 0x0b540, 0x0d6a0, 0x0ada2, 0x095b0, 0x14977,
+      0x04970, 0x0a4b0, 0x0b4b5, 0x06a50, 0x06d40, 0x1ab54, 0x02b60, 0x09570, 0x052f2, 0x04970,
+      0x06566, 0x0d4a0, 0x0ea50, 0x06e95, 0x05ad0, 0x02b60, 0x186e3, 0x092e0, 0x1c8d7, 0x0c950,
+      0x0d4a0, 0x1d8a6, 0x0b550, 0x056a0, 0x1a5b4, 0x025d0, 0x092d0, 0x0d2b2, 0x0a950, 0x0b557,
+      0x06ca0, 0x0b550, 0x15355, 0x04da0, 0x0a5b0, 0x14573, 0x052b0, 0x0a9a8, 0x0e950, 0x06aa0,
+      0x0aea6, 0x0ab50, 0x04b60, 0x0aae4, 0x0a570, 0x05260, 0x0f263, 0x0d950, 0x05b57, 0x056a0,
+      0x096d0, 0x04dd5, 0x04ad0, 0x0a4d0, 0x0d4d4, 0x0d250, 0x0d558, 0x0b540, 0x0b6a0, 0x195a6,
+      0x095b0, 0x049b0, 0x0a974, 0x0a4b0, 0x0b27a, 0x06a50, 0x06d40, 0x0af46, 0x0ab60, 0x09570,
+      0x04af5, 0x04970, 0x064b0, 0x074a3, 0x0ea50, 0x06b58, 0x055c0, 0x0ab60, 0x096d5, 0x092e0,
+      0x0c960, 0x0d954, 0x0d4a0, 0x0da50, 0x07552, 0x056a0, 0x0abb7, 0x025d0, 0x092d0, 0x0cab5,
+      0x0a950, 0x0b4a0, 0x0baa4, 0x0ad50, 0x055d9, 0x04ba0, 0x0a5b0, 0x15176, 0x052b0, 0x0a930,
+      0x07954, 0x06aa0, 0x0ad50, 0x05b52, 0x04b60, 0x0a6e6, 0x0a4e0, 0x0d260, 0x0ea65, 0x0d530,
+      0x05aa0, 0x076a3, 0x096d0, 0x04afb, 0x04ad0, 0x0a4d0, 0x1d0b6, 0x0d250, 0x0d520, 0x0dd45,
+      0x0b5a0, 0x056d0, 0x055b2, 0x049b0, 0x0a577, 0x0a4b0, 0x0aa50, 0x1b255, 0x06d20, 0x0ada0,
+      0x14b63
+    ];
+
+    function getLeapMonth(year) {
+      return LUNAR_INFO[year - 1900] & 0xf;
+    }
+
+    function getLeapMonthDays(year) {
+      if (getLeapMonth(year)) {
+        return (LUNAR_INFO[year - 1900] & 0x10000) ? 30 : 29;
+      }
+      return 0;
+    }
+
+    function getLunarMonthDays(year, month) {
+      return (LUNAR_INFO[year - 1900] & (0x10000 >> month)) ? 30 : 29;
+    }
+
+    function getLunarYearDays(year) {
+      let sum = 348;
+      for (let i = 0x8000; i > 0x8; i >>= 1) {
+        sum += (LUNAR_INFO[year - 1900] & i) ? 1 : 0;
+      }
+      return sum + getLeapMonthDays(year);
+    }
+
+    /**
+     * 음력(lYear, lMonth, lDay, isLeap) -> 양력({ year, month, day }) 변환
+     */
+    function lunarToSolar(lYear, lMonth, lDay, isLeap) {
+      if (lYear < 1900 || lYear > 2050) {
+        return { error: '음력 변환은 1900년부터 2050년까지만 지원합니다.' };
+      }
+      const leapMonth = getLeapMonth(lYear);
+      if (isLeap) {
+        if (leapMonth === 0) {
+          return { error: `${lYear}년은 윤달이 없는 해입니다. '윤달' 체크를 해제해 주세요.` };
+        }
+        if (leapMonth !== lMonth) {
+          return { error: `${lYear}년의 윤달은 ${leapMonth}월입니다. 월을 확인하거나 '윤달' 체크를 해제해 주세요.` };
+        }
+      }
+
+      const maxDays = isLeap ? getLeapMonthDays(lYear) : getLunarMonthDays(lYear, lMonth);
+      if (lDay < 1 || lDay > maxDays) {
+        return { error: `음력 ${lYear}년 ${isLeap ? '윤' : ''}${lMonth}월은 ${maxDays}일까지 있습니다. 일자를 확인해 주세요.` };
+      }
+
+      let offset = 0;
+      for (let y = 1900; y < lYear; y++) {
+        offset += getLunarYearDays(y);
+      }
+      for (let m = 1; m < lMonth; m++) {
+        offset += getLunarMonthDays(lYear, m);
+        if (leapMonth > 0 && m === leapMonth) {
+          offset += getLeapMonthDays(lYear);
+        }
+      }
+      if (isLeap) {
+        offset += getLunarMonthDays(lYear, lMonth);
+      }
+      offset += (lDay - 1);
+
+      const baseSolarUtc = Date.UTC(1900, 0, 31);
+      const solarDate = new Date(baseSolarUtc + offset * 86400000);
+      return {
+        year: solarDate.getUTCFullYear(),
+        month: solarDate.getUTCMonth() + 1,
+        day: solarDate.getUTCDate()
+      };
+    }
+
+    /**
+     * 60갑자 천간·지지·오행 데이터
+     */
+    const CHEONGAN = [
+      { ko: '갑', hanja: '甲', el: '목', yy: '양', color: '청색·초록계열', organ: '간·담·목·어깨' },
+      { ko: '을', hanja: '乙', el: '목', yy: '음', color: '연두·청록계열', organ: '간·신경계·손발' },
+      { ko: '병', hanja: '丙', el: '화', yy: '양', color: '붉은색·주황계열', organ: '심장·혈압·눈' },
+      { ko: '정', hanja: '丁', el: '화', yy: '음', color: '분홍·보라계열', organ: '심혈관·시력·수면' },
+      { ko: '무', hanja: '戊', el: '토', yy: '양', color: '황토색·베이지', organ: '위장·소화기·허리' },
+      { ko: '기', hanja: '己', el: '토', yy: '음', color: '노란색·아이보리', organ: '비장·소화기·피부' },
+      { ko: '경', hanja: '庚', el: '금', yy: '양', color: '흰색·은색계열', organ: '폐·기관지·뼈' },
+      { ko: '신', hanja: '辛', el: '금', yy: '음', color: '백색·골드계열', organ: '호흡기·치아·피부' },
+      { ko: '임', hanja: '壬', el: '수', yy: '양', color: '검정·짙은 남색', organ: '신장·방광·혈액순환' },
+      { ko: '계', hanja: '癸', el: '수', yy: '음', color: '남색·회색계열', organ: '신장·수분대사·귀' }
+    ];
+
+    const JIJI = [
+      { ko: '자', hanja: '子', animal: '쥐', el: '수', dir: '정북(正北)쪽', time: '23:30~01:29' },
+      { ko: '축', hanja: '丑', animal: '소', el: '토', dir: '북동(北東)쪽', time: '01:30~03:29' },
+      { ko: '인', hanja: '寅', animal: '호랑이', el: '목', dir: '동북(東北)쪽', time: '03:30~05:29' },
+      { ko: '묘', hanja: '卯', animal: '토끼', el: '목', dir: '정동(正東)쪽', time: '05:30~07:29' },
+      { ko: '진', hanja: '辰', animal: '용', el: '토', dir: '동남(東南)쪽', time: '07:30~09:29' },
+      { ko: '사', hanja: '巳', animal: '뱀', el: '화', dir: '남동(南東)쪽', time: '09:30~11:29' },
+      { ko: '오', hanja: '午', animal: '말', el: '화', dir: '정남(正南)쪽', time: '11:30~13:29' },
+      { ko: '미', hanja: '未', animal: '양', el: '토', dir: '남서(南西)쪽', time: '13:30~15:29' },
+      { ko: '신', hanja: '申', animal: '원숭이', el: '금', dir: '서남(西南)쪽', time: '15:30~17:29' },
+      { ko: '유', hanja: '酉', animal: '닭', el: '금', dir: '정서(正西)쪽', time: '17:30~19:29' },
+      { ko: '술', hanja: '戌', animal: '개', el: '토', dir: '서북(西北)쪽', time: '19:30~21:29' },
+      { ko: '해', hanja: '亥', animal: '돼지', el: '수', dir: '북서(北西)쪽', time: '21:30~23:29' }
+    ];
+
+    const ELEMENTS = ['목', '화', '토', '금', '수'];
+
+    const YUKHAP = {
+      0: 1, 1: 0,
+      2: 11, 11: 2,
+      3: 10, 10: 3,
+      4: 9, 9: 4,
+      5: 8, 8: 5,
+      6: 7, 7: 6
+    };
+
+    function getChungIndex(jijiIdx) {
+      return (jijiIdx + 6) % 12;
+    }
+
+    function getLuckyDirection(dayJijiIdx, todayJijiIdx) {
+      const partnerIdx = YUKHAP[todayJijiIdx];
+      if (dayJijiIdx === getChungIndex(todayJijiIdx)) {
+        return JIJI[YUKHAP[dayJijiIdx]].dir;
+      }
+      return JIJI[partnerIdx].dir;
+    }
+
+    /**
+     * 율리우스력(JDN) 기반 양력 날짜 -> 60갑자 일주 계산
+     * 기준: 1900-01-01 = 갑술일 (gan: 0, ji: 10)
+     */
+    function getJulianDayNumber(year, month, day) {
+      const a = Math.floor((14 - month) / 12);
+      const y = year + 4800 - a;
+      const m = month + 12 * a - 3;
+      return (
+        day +
+        Math.floor((153 * m + 2) / 5) +
+        365 * y +
+        Math.floor(y / 4) -
+        Math.floor(y / 100) +
+        Math.floor(y / 400) -
+        32045
+      );
+    }
+
+    function getDayGanji(year, month, day) {
+      const jdn = getJulianDayNumber(year, month, day);
+      const baseJdn = getJulianDayNumber(1900, 1, 1); // 갑술일
+      const diff = jdn - baseJdn;
+      const ganIdx = ((0 + diff) % 10 + 10) % 10;
+      const jiIdx = ((10 + diff) % 12 + 12) % 12;
+      return { ganIdx, jiIdx };
+    }
+
+    function getHourGanji(dayGanIdx, hourJiIdx) {
+      if (hourJiIdx < 0 || hourJiIdx > 11) return null;
+      const startGan = (dayGanIdx % 5) * 2;
+      const hourGanIdx = (startGan + hourJiIdx) % 10;
+      return { ganIdx: hourGanIdx, jiIdx: hourJiIdx };
+    }
+
+    function getSipsung(meGanIdx, otherGanIdx) {
+      const me = CHEONGAN[meGanIdx];
+      const other = CHEONGAN[otherGanIdx];
+      const meElIdx = ELEMENTS.indexOf(me.el);
+      const otherElIdx = ELEMENTS.indexOf(other.el);
+      const elDiff = (otherElIdx - meElIdx + 5) % 5;
+      const samePolarity = me.yy === other.yy;
+
+      if (elDiff === 0) return samePolarity ? '비견' : '겁재';
+      if (elDiff === 1) return samePolarity ? '식신' : '상관';
+      if (elDiff === 2) return samePolarity ? '편재' : '정재';
+      if (elDiff === 3) return samePolarity ? '편관' : '정관';
+      return samePolarity ? '편인' : '정인';
+    }
+
+    const SIPSUNG_GUIDE = {
+      '비견': {
+        tag: '주체성·자립의 날',
+        motto: '내 중심을 단단히 세우면 흔들림이 없습니다. 남의 속도에 휩쓸리지 말고 나의 원칙대로 걸어가십시오.',
+        general: '스스로의 주관이 뚜렷해지고 추진력이 붙는 날입니다. 타인에게 의지하기보다 내가 직접 챙기고 결정할 때 가장 깔끔한 결과가 나옵니다.',
+        wealth: '독자적인 판단이 유리한 날입니다. 다만 주변의 권유나 충동적인 지출은 경계하고, 이미 계획된 범위 안에서 자금을 운용하십시오.',
+        wealthTag: '원칙 고수',
+        people: '동료나 친구와 대등하게 의견을 나누기 좋습니다. 다만 자존심 대결로 번지지 않도록 한 발 양보하는 여유를 가지세요.',
+        document: '기존에 진행하던 일이나 계획을 점검하고 마무리하기 좋은 흐름입니다.',
+        todoGood: [
+          '미뤄두었던 개인 목표와 원칙을 다시 점검하고 정리하기',
+          '남의 말보다 내 기준을 믿고 단독으로 처리할 업무 마무리하기'
+        ],
+        todoCaution: [
+          '동업 제안이나 주변 권유에 휩쓸려 충동적으로 결정하는 일'
+        ]
+      },
+      '겁재': {
+        tag: '경쟁·지출 관리의 날',
+        motto: '욕심을 내려놓고 나누면 복이 되고, 쥐려 하면 흩어집니다. 지갑과 말수를 아끼면 평안한 하루입니다.',
+        general: '주변 환경의 변화가 빠르고 경쟁 심리가 자극받기 쉬운 날입니다. 무리하게 앞서 나가려 하기보다 방어적으로 내실을 다지는 편이 유리합니다.',
+        wealth: '예상치 못한 지출이나 손재수를 조심해야 하는 기운입니다. 투자나 매매는 추격 진입을 피하고 현금을 지키는 보수적 태도가 최선입니다.',
+        wealthTag: '현금 방어',
+        people: '가까운 사이일수록 금전 거래나 보증은 피해야 합니다. 상대의 공을 인정해 주고 베풀면 오히려 큰 덕으로 돌아옵니다.',
+        document: '서류나 조건에 숨은 변수가 없는지 꼼꼼히 재확인한 뒤 움직이십시오.',
+        todoGood: [
+          '불필요한 고정 지출이나 장바구니 목록 정리하며 자산 점검하기',
+          '주변 사람에게 따뜻한 차 한 잔이나 작은 호의를 먼저 베풀기'
+        ],
+        todoCaution: [
+          '무리한 투자 확대, 충동구매, 지인 간 금전 거래 및 내기'
+        ]
+      },
+      '식신': {
+        tag: '여유·풍요·창의의 날',
+        motto: '마음이 넉넉하니 좋은 기운이 절로 모여듭니다. 즐거운 마음으로 정성을 쏟으면 값진 열매가 열립니다.',
+        general: '표현력과 아이디어가 자연스럽게 살아나며 일상의 활력이 도는 길한 날입니다. 성급하게 결과를 재촉하지 않아도 순리대로 풀려갑니다.',
+        wealth: '꾸준히 쌓아온 노력이 실질적인 수익이나 혜택으로 이어지는 흐름입니다. 작은 이익이라도 감사히 챙기며 여유를 누리십시오.',
+        wealthTag: '안정적 결실',
+        people: '온화한 말투와 미소가 주변 사람을 끌어당깁니다. 식사 자리나 가벼운 대화 속에서 유익한 정보와 호감을 얻게 됩니다.',
+        document: '글쓰기, 기획, 연구, 취미 활동 등 창의적인 작업에서 특히 좋은 성과가 납니다.',
+        todoGood: [
+          '새로운 아이디어를 메모하거나 글·기획안·학습 내용 정리하기',
+          '맛있는 제철 음식이나 따뜻한 차로 몸과 마음에 활력 채우기'
+        ],
+        todoCaution: [
+          '게으름으로 중요한 마감 시간을 놓치거나 과식·과음하는 일'
+        ]
+      },
+      '상관': {
+        tag: '변화·언변·돌파의 날',
+        motto: '칼날은 잘 쓰면 명검이 되지만 함부로 휘두르면 다칩니다. 직관력은 살리되 말끝은 부드럽게 다듬으십시오.',
+        general: '감각이 예리해지고 기존의 틀을 깨고 싶은 욕구가 강해지는 날입니다. 문제점을 빠르게 포착하는 능력은 뛰어나나 예민해지기 쉽습니다.',
+        wealth: '단기적인 흐름을 읽는 눈이 밝아지지만, 지나친 자신감은 금물입니다. 수익이 날 때 욕심부리지 말고 일부를 확정 짓는 지혜가 필요합니다.',
+        wealthTag: '단기 포착·절제',
+        people: '말 한마디로 천 냥 빚을 갚을 수도, 구설을 부를 수도 있는 날입니다. 비판이나 지적은 한 번 더 걸러서 부드럽게 표현하세요.',
+        document: '기존 방식의 비효율을 개선하거나 새로운 시도를 기획하는 데 유리합니다.',
+        todoGood: [
+          '복잡하게 얽힌 문제의 핵심 원인을 분석해 개선안 마련하기',
+          '발표, 상담, 외국어 공부 등 언어 감각을 활용하는 활동하기'
+        ],
+        todoCaution: [
+          '감정적인 언행, 윗사람이나 동료와의 불필요한 논쟁'
+        ]
+      },
+      '편재': {
+        tag: '기회 포착·활동의 날',
+        motto: '움직이는 곳에 기회가 있고, 절제하는 손에 재물이 머뭅니다. 넓은 시야로 살피되 마무리를 단단히 하십시오.',
+        general: '활동 반경이 넓어지고 여러 가지 일과 정보가 동시에 들어오는 역동적인 날입니다. 판을 크게 읽는 통찰력이 발휘됩니다.',
+        wealth: '재물 회전이 빨라지고 새로운 투자나 수익 기회가 눈에 띄는 날입니다. 다만 들어오는 만큼 나가기도 쉬우니 익절 기준을 명확히 지키세요.',
+        wealthTag: '기회·회전율',
+        people: '새로운 인연을 만나거나 폭넓은 인맥을 활용하기 좋습니다. 호탕하고 시원한 태도가 주변의 협조를 이끌어냅니다.',
+        document: '시장 동향 파악, 거래 조건 협상, 외부 미팅 등 바깥 활동에서 성과가 큽니다.',
+        todoGood: [
+          '경제 뉴스·시장 흐름을 폭넓게 점검하고 자산 배분 전략 세우기',
+          '오랜만에 지인에게 안부 연락을 건네거나 외부 미팅 진행하기'
+        ],
+        todoCaution: [
+          '검증되지 않은 소문에 솔깃해 한 번에 큰돈을 베팅하는 행위'
+        ]
+      },
+      '정재': {
+        tag: '성실·실속·안정의 날',
+        motto: '티끌이 모여 태산을 이루듯 오늘의 성실함이 내일의 든든한 울타리가 됩니다. 정직한 길에 복이 깃듭니다.',
+        general: '매사가 차분하고 질서 정연하게 흘러가는 안정적인 날입니다. 요행을 바라지 않고 원칙대로 처리할수록 신뢰와 성과가 쌓입니다.',
+        wealth: '가장 건전하고 실속 있는 재물운이 들어오는 날입니다. 정당한 대가를 얻거나 알뜰하게 자산을 불려 나가기에 더없이 좋습니다.',
+        wealthTag: '실속·자산 축적',
+        people: '약속을 철저히 지키고 세심하게 배려하는 태도가 빛을 발합니다. 가족이나 가까운 사람과 따뜻한 시간을 보내기 좋습니다.',
+        document: '장부 정리, 예산 점검, 꼼꼼한 서류 검토 등 치밀함이 필요한 업무에 최적입니다.',
+        todoGood: [
+          '가계부·계좌 잔고·포트폴리오 내역을 꼼꼼히 정산하고 기록하기',
+          '미루어 두었던 생활 속 정리 정돈이나 실무 문서 마무리하기'
+        ],
+        todoCaution: [
+          '사소한 이익에 집착해 큰 흐름을 놓치거나 융통성 없이 고집부리는 일'
+        ]
+      },
+      '편관': {
+        tag: '책임·결단·인내의 날',
+        motto: '바람이 거셀수록 뿌리는 더 깊이 내립니다. 압박감을 지혜롭게 넘기면 한 단계 도약하는 발판이 됩니다.',
+        general: '해야 할 일이나 책임감이 무겁게 느껴질 수 있는 날입니다. 정면으로 부딪치기보다 유연하게 한 박자 쉬어가며 완급을 조절하십시오.',
+        wealth: '공격적인 투자보다는 리스크 관리와 현금 확보에 집중해야 할 때입니다. 위기 속에서도 냉정함을 유지하면 손실을 피할 수 있습니다.',
+        wealthTag: '리스크 관리',
+        people: '윗사람이나 공적인 관계에서 긴장감이 생길 수 있습니다. 겸손하게 경청하고 원칙을 지키면 오히려 든든한 인정을 받습니다.',
+        document: '규정과 절차를 철저히 준수해야 탈이 없습니다. 무리한 일정 변경은 삼가세요.',
+        todoGood: [
+          '우선순위가 가장 높은 핵심 과제 하나를 정해 차분히 완수하기',
+          '가벼운 산책이나 스트레칭으로 몸의 긴장과 스트레스 풀어주기'
+        ],
+        todoCaution: [
+          '무리한 일정 강행, 과로, 윗사람이나 규정과의 정면충돌'
+        ]
+      },
+      '정관': {
+        tag: '명예·질서·신뢰의 날',
+        motto: '바른 길로 걸으면 하늘이 돕고 사람이 따릅니다. 품격 있는 태도가 오늘의 가장 큰 무기입니다.',
+        general: '주변의 인정을 받고 질서가 잡히는 반듯한 날입니다. 공적인 업무나 중요한 결정에서 합리적이고 객관적인 판단을 내릴 수 있습니다.',
+        wealth: '안정적이고 예측 가능한 흐름 속에서 재물이 유지됩니다. 투기적인 성향보다 우량하고 검증된 기준을 따르는 것이 유리합니다.',
+        wealthTag: '안정·신뢰 기반',
+        people: '예의와 격식을 갖추어 대하면 귀인의 도움이나 좋은 평판을 얻게 됩니다. 공적인 만남이나 상담에 매우 길한 기운입니다.',
+        document: '공식 문서 처리, 계약 검토, 시험·자격·학업 관련 일에서 좋은 기운이 따릅니다.',
+        todoGood: [
+          '중요한 약속이나 공식적인 업무, 공부를 정석대로 추진하기',
+          '단정한 옷차림과 바른 자세로 품격 있는 하루 보내기'
+        ],
+        todoCaution: [
+          '편법을 쓰거나 약속 시간·원칙을 가볍게 여기는 행동'
+        ]
+      },
+      '편인': {
+        tag: '직관·사색·통찰의 날',
+        motto: '고요히 들여다보면 남들이 보지 못하는 길이 보입니다. 조급함을 내려놓고 내면의 지혜에 귀를 기울이십시오.',
+        general: '생각이 깊어지고 직관력과 통찰력이 예민해지는 날입니다. 분주하게 움직이기보다 한발 물러서서 전체 그림을 관망하기 좋습니다.',
+        wealth: '남들과 똑같이 따라가는 투자보다 한 박자 먼저 흐름을 읽는 눈이 생깁니다. 다만 의심이 지나쳐 좋은 타이밍을 놓치지 않도록 기준을 세우세요.',
+        wealthTag: '관망·통찰',
+        people: '혼자만의 조용한 시간이 에너지를 채워줍니다. 오해가 생기지 않도록 속마음을 명확하고 따뜻하게 표현하는 것이 좋습니다.',
+        document: '전문 지식 습득, 독서, 철학·예술·AI 기술 탐구 등 깊이 있는 연구에 탁월한 날입니다.',
+        todoGood: [
+          '조용한 환경에서 독서, 영어·전문 분야 공부, 사색의 시간 갖기',
+          '복잡한 일을 잠시 멈추고 한 걸음 떨어져 전체 흐름 복기하기'
+        ],
+        todoCaution: [
+          '지나친 걱정과 부정적인 상상에 빠져 스스로 기운을 소모하는 일'
+        ]
+      },
+      '정인': {
+        tag: '지혜·귀인·학업의 날',
+        motto: '배움과 덕이 나를 지켜주는 든든한 방패가 됩니다. 도움을 기꺼이 받아들이고 지혜를 나누십시오.',
+        general: '마음이 편안해지고 주변의 도움과 배려를 받기 쉬운 온화한 날입니다. 막혔던 일도 귀인의 조언이나 새로운 지식을 통해 실마리가 풀립니다.',
+        wealth: '지식과 정보를 바탕으로 현명한 판단을 내릴 수 있는 날입니다. 급하게 움직이지 않아도 유리한 조건이 자연스럽게 갖추어집니다.',
+        wealthTag: '정보·안정 운용',
+        people: '멘토, 스승, 가족, 혹은 경험 많은 지인에게서 귀한 조언을 들을 수 있습니다. 감사하는 마음을 표현하면 복이 배가됩니다.',
+        document: '계약, 결재, 공부, 자격 준비, 문서 작성 등 모든 인성(印星)의 영역이 순조롭습니다.',
+        todoGood: [
+          '새로운 지식 배우기, 중요한 문서 검토 및 차분한 계획 수립하기',
+          '고마운 분이나 가족에게 따뜻한 안부와 감사의 마음 전하기'
+        ],
+        todoCaution: [
+          '생각만 많고 실행을 미루거나 타인의 도움에 지나치게 의존하는 일'
+        ]
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderTodayHeader();
+      setupCalendarToggle();
+      loadSavedBirthInfo();
+
+      document.getElementById('birth-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        handleCalculate();
+      });
+
+      document.getElementById('reset-btn').addEventListener('click', () => {
+        try {
+          localStorage.removeItem('myeongri_birth_data');
+        } catch (err) {}
+        document.querySelector('input[name="cal-type"][value="solar"]').checked = true;
+        document.getElementById('is-leap-month').checked = false;
+        updateCalendarUI('solar');
+        document.getElementById('birth-year').value = '';
+        document.getElementById('birth-month').value = '';
+        document.getElementById('birth-day').value = '';
+        document.getElementById('birth-hour').value = '-1';
+        showNotice('');
+        document.getElementById('result-container').classList.add('hidden');
+        document.getElementById('empty-state').classList.remove('hidden');
+      });
+    });
+
+    function setupCalendarToggle() {
+      const radios = document.querySelectorAll('input[name="cal-type"]');
+      radios.forEach((radio) => {
+        radio.addEventListener('change', (e) => {
+          updateCalendarUI(e.target.value);
+          showNotice('');
+        });
+      });
+    }
+
+    function updateCalendarUI(calType) {
+      const leapWrap = document.getElementById('leap-month-wrap');
+      if (calType === 'lunar') {
+        leapWrap.classList.remove('hidden');
+      } else {
+        leapWrap.classList.add('hidden');
+        document.getElementById('is-leap-month').checked = false;
+      }
+    }
+
+    function renderTodayHeader() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = now.getMonth() + 1;
+      const d = now.getDate();
+      const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+      const w = weekdays[now.getDay()];
+
+      const todayGanji = getDayGanji(y, m, d);
+      const gan = CHEONGAN[todayGanji.ganIdx];
+      const ji = JIJI[todayGanji.jiIdx];
+
+      document.getElementById('today-date-label').textContent = `${y}년 ${m}월 ${d}일 (${w})`;
+      document.getElementById('today-ganji-badge').textContent =
+        `${gan.ko}${ji.ko}일 (${gan.hanja}${ji.hanja} · ${ji.animal})`;
+      document.getElementById('today-element-tag').textContent = `${gan.el}(${gan.yy}) / ${ji.el}`;
+    }
+
+    function loadSavedBirthInfo() {
+      try {
+        const saved = localStorage.getItem('myeongri_birth_data');
+        if (!saved) return;
+        const data = JSON.parse(saved);
+        if (data.year && data.month && data.day) {
+          const calType = data.calType === 'lunar' ? 'lunar' : 'solar';
+          const targetRadio = document.querySelector(`input[name="cal-type"][value="${calType}"]`);
+          if (targetRadio) targetRadio.checked = true;
+          updateCalendarUI(calType);
+          document.getElementById('is-leap-month').checked = Boolean(data.isLeap);
+
+          document.getElementById('birth-year').value = data.year;
+          document.getElementById('birth-month').value = data.month;
+          document.getElementById('birth-day').value = data.day;
+          document.getElementById('birth-hour').value = data.hour ?? '-1';
+          handleCalculate();
+        }
+      } catch (err) {}
+    }
+
+    function showNotice(msg) {
+      const el = document.getElementById('form-notice');
+      if (!msg) {
+        el.classList.add('hidden');
+        el.textContent = '';
+      } else {
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+    }
+
+    function handleCalculate() {
+      const calType = document.querySelector('input[name="cal-type"]:checked')?.value || 'solar';
+      const isLeap = calType === 'lunar' && document.getElementById('is-leap-month').checked;
+      const yearRaw = document.getElementById('birth-year').value.trim();
+      const monthRaw = document.getElementById('birth-month').value.trim();
+      const dayRaw = document.getElementById('birth-day').value.trim();
+      const hour = parseInt(document.getElementById('birth-hour').value, 10);
+
+      const year = parseInt(yearRaw, 10);
+      const month = parseInt(monthRaw, 10);
+      const day = parseInt(dayRaw, 10);
+
+      // 제출 시점에만 범위 유효성 검사 수행
+      if (!yearRaw || Number.isNaN(year) || year < 1900 || year > 2050) {
+        showNotice('출생연도를 1900년에서 2050년 사이의 숫자로 입력해 주세요.');
+        return;
+      }
+      if (!monthRaw || Number.isNaN(month) || month < 1 || month > 12) {
+        showNotice('월을 1에서 12 사이의 숫자로 입력해 주세요.');
+        return;
+      }
+      if (!dayRaw || Number.isNaN(day) || day < 1 || day > 31) {
+        showNotice('일을 1에서 31 사이의 숫자로 입력해 주세요.');
+        return;
+      }
+
+      let solarYear = year;
+      let solarMonth = month;
+      let solarDay = day;
+      const convertedBanner = document.getElementById('lunar-converted-banner');
+
+      if (calType === 'lunar') {
+        const converted = lunarToSolar(year, month, day, isLeap);
+        if (converted.error) {
+          showNotice(converted.error);
+          return;
+        }
+        solarYear = converted.year;
+        solarMonth = converted.month;
+        solarDay = converted.day;
+
+        const pad = (n) => String(n).padStart(2, '0');
+        convertedBanner.textContent =
+          `음력 ${year}.${pad(month)}.${pad(day)}${isLeap ? ' (윤달)' : ''} → 양력 ${solarYear}.${pad(solarMonth)}.${pad(solarDay)} 기준 풀이`;
+        convertedBanner.classList.remove('hidden');
+      } else {
+        const testDate = new Date(year, month - 1, day);
+        if (
+          testDate.getFullYear() !== year ||
+          testDate.getMonth() !== month - 1 ||
+          testDate.getDate() !== day
+        ) {
+          showNotice(`양력 ${year}년 ${month}월에는 ${day}일이 존재하지 않습니다. 일자를 다시 확인해 주세요.`);
+          return;
+        }
+        convertedBanner.classList.add('hidden');
+      }
+      showNotice('');
+
+      try {
+        localStorage.setItem('myeongri_birth_data', JSON.stringify({
+          calType,
+          isLeap,
+          year,
+          month,
+          day,
+          hour
+        }));
+      } catch (e) {}
+
+      const userDay = getDayGanji(solarYear, solarMonth, solarDay);
+      const userHour = getHourGanji(userDay.ganIdx, hour);
+
+      const now = new Date();
+      const today = getDayGanji(now.getFullYear(), now.getMonth() + 1, now.getDate());
+
+      const sipsung = getSipsung(userDay.ganIdx, today.ganIdx);
+      const guide = SIPSUNG_GUIDE[sipsung];
+
+      const isYukhap = YUKHAP[userDay.jiIdx] === today.jiIdx;
+      const isChung = getChungIndex(userDay.jiIdx) === today.jiIdx;
+      const isSameJi = userDay.jiIdx === today.jiIdx;
+
+      const userGanObj = CHEONGAN[userDay.ganIdx];
+      const userJiObj = JIJI[userDay.jiIdx];
+      const todayGanObj = CHEONGAN[today.ganIdx];
+      const todayJiObj = JIJI[today.jiIdx];
+
+      // 1. 상단 배지 및 한 줄 조언
+      document.getElementById('user-day-pillar').textContent =
+        `${userGanObj.ko}${userJiObj.ko} (${userGanObj.hanja}${userJiObj.hanja} · ${userGanObj.el})`;
+
+      const hourWrap = document.getElementById('user-hour-pillar-wrap');
+      if (userHour) {
+        const hGan = CHEONGAN[userHour.ganIdx];
+        const hJi = JIJI[userHour.jiIdx];
+        document.getElementById('user-hour-pillar').textContent =
+          `${hGan.ko}${hJi.ko} (${hGan.hanja}${hJi.hanja})`;
+        hourWrap.classList.remove('hidden');
+      } else {
+        hourWrap.classList.add('hidden');
+      }
+
+      document.getElementById('relation-sipsung').textContent = `${sipsung} (${guide.tag})`;
+      document.getElementById('daily-motto').textContent = `“${guide.motto}”`;
+
+      // 2. 총운
+      let harmonyLabel = '평온·조화';
+      let jiExtraNote = '';
+      if (isYukhap) {
+        harmonyLabel = '일지 육합(六合) 길운';
+        jiExtraNote = ` 특히 나의 일지(${userJiObj.ko})와 오늘의 기운(${todayJiObj.ko})이 다정하게 합을 이루니, 마음이 잘 통하고 주변의 협조를 얻기 수월합니다.`;
+      } else if (isChung) {
+        harmonyLabel = '일지 상충(相沖) 주의';
+        jiExtraNote = ` 다만 나의 일지(${userJiObj.ko})와 오늘의 기운(${todayJiObj.ko})이 부딪치는 날이므로 이동이나 변화가 생길 수 있으니 서두르지 말고 한 템포 쉬어가세요.`;
+      } else if (isSameJi) {
+        harmonyLabel = '일지 동주(同柱) 안정';
+        jiExtraNote = ` 오늘 하루 익숙한 흐름 속에서 내 페이스를 유지하기 좋습니다.`;
+      }
+      document.getElementById('harmony-badge').textContent = harmonyLabel;
+      document.getElementById('fortune-general').textContent = guide.general + jiExtraNote;
+
+      // 3. 재물운
+      document.getElementById('wealth-tag').textContent = guide.wealthTag;
+      document.getElementById('fortune-wealth').textContent = guide.wealth;
+
+      // 4. 건강운
+      document.getElementById('health-organ').textContent = `${userGanObj.el}·${todayGanObj.el} 기운 관리`;
+      document.getElementById('fortune-health').textContent =
+        `오늘은 '${todayGanObj.el}'의 기운이 들어오는 날로, 평소 약해지기 쉬운 ${userGanObj.organ} 및 ${todayGanObj.organ} 부위의 피로를 세심하게 살피는 것이 좋습니다. 급한 움직임은 피하고 따뜻한 수분 섭취로 컨디션을 다스리세요.`;
+
+      // 5. 피해야 할 방향 (흉방 & 길방)
+      const avoidDir = JIJI[getChungIndex(today.jiIdx)].dir;
+      const goodDir = getLuckyDirection(userDay.jiIdx, today.jiIdx);
+      document.getElementById('fortune-direction').textContent =
+        `오늘 피해야 할 방향(흉방)은 '${avoidDir}'입니다. 중요한 계약이나 큰 이동은 가급적 이 방위를 피하시고, 기운을 북돋아 주는 길한 방향(길방)인 '${goodDir}'을 활용하시면 한결 순조롭습니다.`;
+
+      // 6. 대인·귀인운
+      let peopleExtra = '';
+      if (userHour) {
+        const hourSipsung = getSipsung(userDay.ganIdx, userHour.ganIdx);
+        peopleExtra = ` 태어난 시간(${JIJI[userHour.jiIdx].ko}시 · ${hourSipsung})의 기운을 함께 보면 오후로 갈수록 말과 행동의 진정성이 돋보입니다.`;
+      }
+      document.getElementById('fortune-people').textContent = guide.people + peopleExtra;
+
+      // 7. 문서·행운 포인트
+      const luckyColor = todayGanObj.color;
+      const luckyTime = JIJI[YUKHAP[today.jiIdx]].time;
+      document.getElementById('lucky-color-pill').textContent = luckyColor;
+      document.getElementById('fortune-document').textContent =
+        `${guide.document} 오늘의 행운 색상은 '${luckyColor}'이며, 중요한 일은 기운이 조화로운 길시(吉時)인 '${luckyTime}' 사이에 진행해 보십시오.`;
+
+      // 8. 오늘의 할 일(To-Do)
+      const goodListEl = document.getElementById('todo-good-list');
+      goodListEl.innerHTML = '';
+      guide.todoGood.forEach((item) => {
+        const li = document.createElement('li');
+        li.className = 'flex items-start gap-1.5';
+        li.innerHTML = `<span class="text-indigoAccent font-bold">•</span><span>${item}</span>`;
+        goodListEl.appendChild(li);
+      });
+
+      const cautionListEl = document.getElementById('todo-caution-list');
+      cautionListEl.innerHTML = '';
+      guide.todoCaution.forEach((item) => {
+        const li = document.createElement('li');
+        li.className = 'flex items-start gap-1.5';
+        li.innerHTML = `<span class="text-cinnabar font-bold">•</span><span>${item}</span>`;
+        cautionListEl.appendChild(li);
+      });
+
+      document.getElementById('empty-state').classList.add('hidden');
+      document.getElementById('result-container').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
